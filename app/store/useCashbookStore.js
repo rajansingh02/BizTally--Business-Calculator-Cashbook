@@ -106,7 +106,16 @@ export const useCashbookStore = create((set, get) => ({
         error: null,
       });
 
-      const entries = await listCashEntries(filters);
+      let queryFilters = { ...filters };
+      if (!queryFilters.fromDate && !queryFilters.toDate) {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+        queryFilters.fromDate = start.toISOString();
+        queryFilters.toDate = end.toISOString();
+      }
+
+      const entries = await listCashEntries(queryFilters);
 
       set({
         entries,
@@ -136,9 +145,20 @@ export const useCashbookStore = create((set, get) => ({
       } catch (err) {
         console.warn('[reconcileOrdersToCashbook]', err);
       }
+      let fromDate = filters.fromDate;
+      let toDate = filters.toDate;
+
+      if (!fromDate && !toDate) {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+        fromDate = start.toISOString();
+        toDate = end.toISOString();
+      }
+
       const totals = await getCashbookTotals({
-        fromDate: filters.fromDate,
-        toDate: filters.toDate,
+        fromDate,
+        toDate,
       });
 
       set({ totals });

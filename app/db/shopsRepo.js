@@ -133,6 +133,21 @@ export async function updateShop(id, { name, phone = null, contactRef = null, co
     [name.trim(), contactName || null, phone, contactRef, location, gst, nowIso(), id]
   );
 
+  try {
+    await execute(
+      `
+        UPDATE orders
+        SET shop_name = ?, phone = ?
+        WHERE shop_id = ?
+      `,
+      [name.trim(), phone, id]
+    );
+
+    await syncShopToCashEntries(id, { name: name.trim(), phone });
+  } catch (err) {
+    console.warn('[sync shop after update]', err);
+  }
+
   return getShopById(id);
 }
 

@@ -14,7 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Contacts from 'react-native-contacts';
 import { useFocusEffect } from '@react-navigation/native';
-import { getOrCreateShop } from '../db/shopsRepo';
+import { getOrCreateShop, listShops } from '../db/shopsRepo';
 import { useTheme } from '../theme';
 
 export default function AddContactsScreen({ navigation, route }) {
@@ -26,6 +26,7 @@ export default function AddContactsScreen({ navigation, route }) {
 
   const [contactsLoading, setContactsLoading] = useState(false);
   const [contacts, setContacts] = useState([]);
+  const [savedShops, setSavedShops] = useState([]);
   const [search, setSearch] = useState('');
   const mountedRef = useRef(false);
   const inputRef = useRef(null);
@@ -86,6 +87,7 @@ export default function AddContactsScreen({ navigation, route }) {
       const t = setTimeout(() => {
         if (mountedRef.current) {
           loadPhoneContacts();
+          loadSavedShops();
           inputRef.current?.focus?.();
         }
       }, 50);
@@ -147,6 +149,39 @@ export default function AddContactsScreen({ navigation, route }) {
     }
   }
 
+  async function loadSavedShops() {
+    try {
+      const s = await listShops();
+      if (mountedRef.current) setSavedShops(s || []);
+    } catch (e) {
+      console.warn('[loadSavedShops]', e);
+    }
+  }
+
+  function handleSelectItem(item) {
+    const target = incoming.returnTo || 'AddCashEntry';
+
+    if (item && item.id) {
+      // saved shop
+      const paramsOut = {
+        shopId: item.id,
+        shopName: item.name,
+        phone: item.phone,
+        contactRef: item.contact_ref,
+        amount: incoming.amount,
+        note: incoming.note,
+      };
+
+      if (incoming.orderId) paramsOut.orderId = incoming.orderId;
+
+      navigation.replace(target, paramsOut);
+      return;
+    }
+
+    // fallback to contact flow
+    selectContact(item);
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={[styles.content, { paddingBottom: 36 + insets.bottom }]}> 
@@ -175,25 +210,38 @@ export default function AddContactsScreen({ navigation, route }) {
           {(() => {
           const q = (search || '').trim().toLowerCase();
           const norm = q.replace(/\D/g, '');
-          const filtered = q
-            ? contacts.filter(c => {
-                const name = (c.name || '').toLowerCase();
-                const phone = (c.phone || '').replace(/\D/g, '');
-                // Only check phone match when the query contained digits,
-                // otherwise phone.includes('') would always return true.
+
+          const shopItems = savedShops || [];
+          const contactItems = contacts || [];
+
+          const filteredShops = q
+            ? shopItems.filter(s => {
+                const name = (s.name || '').toLowerCase();
+                const phone = (s.phone || '').replace(/\D/g, '');
                 const phoneMatches = norm ? phone.includes(norm) : false;
                 return name.includes(q) || phoneMatches;
               })
-            : contacts;
+            : shopItems;
 
-          if (filtered.length > 0) {
+          const filteredContacts = q
+            ? contactItems.filter(c => {
+                const name = (c.name || '').toLowerCase();
+                const phone = (c.phone || '').replace(/\D/g, '');
+                const phoneMatches = norm ? phone.includes(norm) : false;
+                return name.includes(q) || phoneMatches;
+              })
+            : contactItems;
+
+          const combined = [...filteredShops, ...filteredContacts];
+
+          if (combined.length > 0) {
             return (
               <FlatList
                 style={{ marginTop: 8 }}
-                data={filtered}
-                keyExtractor={item => item.recordID || item.phone}
+                data={combined}
+                keyExtractor={item => (item.id ? `shop-${item.id}` : item.recordID || item.phone)}
                 renderItem={({ item }) => (
-                  <TouchableOpacity onPress={() => selectContact(item)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+                  <TouchableOpacity onPress={() => handleSelectItem(item)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}>
                     <Text style={{ color: theme.text, fontWeight: '700' }}>{item.name}</Text>
                     <Text style={{ color: theme.muted }}>{item.phone}</Text>
                   </TouchableOpacity>
@@ -205,7 +253,7 @@ export default function AddContactsScreen({ navigation, route }) {
 
           return (
             <View style={{ paddingVertical: 12 }}>
-              <Text style={{ color: theme.muted }}>{q ? 'No matching contacts' : 'No contacts found'}</Text>
+              <Text style={{ color: theme.muted }}>{q ? 'No matching contacts or shops' : 'No contacts or saved shops found'}</Text>
               {q ? (
                 <TouchableOpacity style={[styles.saveButton, { marginTop: 10 }]} onPress={() => addTypedName(search)}>
                   <Text style={styles.saveButtonText}>Add "{search}"</Text>
