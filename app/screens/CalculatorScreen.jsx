@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
@@ -104,10 +104,12 @@ export default function CalculatorScreen({ navigation, route }) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+  <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+  <View style={styles.container}>
       <View style={styles.top}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>BizTally</Text>
+
           <View style={styles.headerIcons}>
             <TouchableOpacity
               style={styles.shopButton}
@@ -126,12 +128,20 @@ export default function CalculatorScreen({ navigation, route }) {
         </View>
 
         <View style={styles.topActions}>
-          <TouchableOpacity style={styles.topActionButton} onPress={() => navigation.navigate('Orders')}>
+          <TouchableOpacity
+            style={styles.topActionButton}
+            onPress={() => navigation.navigate('Orders')}
+          >
             <Text style={styles.topActionText}>Orders</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topActionButton} onPress={() => navigation.navigate('Cashbook')}>
+
+          <TouchableOpacity
+            style={styles.topActionButton}
+            onPress={() => navigation.navigate('Cashbook')}
+          >
             <Text style={styles.topActionText}>View CashBook</Text>
           </TouchableOpacity>
+
           <TouchableOpacity style={styles.topActionButton} onPress={() => {}}>
             <Text style={styles.topActionText}>{' '}</Text>
           </TouchableOpacity>
@@ -151,7 +161,7 @@ export default function CalculatorScreen({ navigation, route }) {
         </View>
       </View>
 
-      <View style={[styles.keypad, { paddingBottom: Math.max((insets.bottom || 0) + 8, Platform.OS === 'android' ? 32 : 12) }]}>
+      <View style={[styles.keypad, { paddingBottom: insets.bottom + 20 }]}>
         {ROWS.map((row, rIdx) => (
           <View key={`row-${rIdx}`} style={styles.keyRow}>
             {row.map(key => {
@@ -159,7 +169,6 @@ export default function CalculatorScreen({ navigation, route }) {
               const isClear = key === 'C';
               const rowWidth = row.length === 3 ? '32%' : '23%';
               const aspect = rIdx === 0 ? 1.6 : 1.15;
-
 
               if (key === 'HIST') {
                 return (
@@ -175,12 +184,18 @@ export default function CalculatorScreen({ navigation, route }) {
                 );
               }
 
-
               if (key === 'SAVE') {
                 return (
                   <TouchableOpacity
                     key={key}
-                    style={[styles.keyButton, { backgroundColor: theme.success, width: rowWidth, aspectRatio: aspect }]}
+                    style={[
+                      styles.keyButton,
+                      {
+                        backgroundColor: theme.success,
+                        width: rowWidth,
+                        aspectRatio: aspect,
+                      },
+                    ]}
                     onPress={handleSaveToCashbook}
                   >
                     <View style={styles.keyInner}>
@@ -202,7 +217,9 @@ export default function CalculatorScreen({ navigation, route }) {
                   onPress={() => handlePress(key)}
                 >
                   <View style={styles.keyInner}>
-                    <Text style={[styles.keyText, isOperator && styles.whiteKeyText]}>{key}</Text>
+                    <Text style={[styles.keyText, isOperator && styles.whiteKeyText]}>
+                      {key}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -210,19 +227,26 @@ export default function CalculatorScreen({ navigation, route }) {
           </View>
         ))}
       </View>
-    </SafeAreaView>
-  );
+    </View>
+  </SafeAreaView>
+);
 }
 
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.bg,
-      padding: 16,
-      justifyContent: 'space-between',
-    },
+    safe: {
+  flex: 1,
+  backgroundColor: theme.bg,
+},
+
+container: {
+  flex: 1,
+  backgroundColor: theme.bg,
+  paddingHorizontal: 16,
+  paddingTop: 16,
+  justifyContent: 'space-between',
+},
     top: {
 
     },
@@ -232,9 +256,9 @@ function makeStyles(theme) {
       borderWidth: 1,
       borderRadius: 20,
       padding: 18,
-      height: 180,
+      height: 170,
       justifyContent: 'flex-end',
-      marginBottom: 12,
+      marginBottom: 6,
     },
     expressionText: {
       color: theme.text,
@@ -269,16 +293,14 @@ function makeStyles(theme) {
       fontSize: 15,
     },
     keypad: {
-      flexDirection: 'column',
-      justifyContent: 'flex-end',
-      paddingBottom: 4,
-      
-    },
+  flexDirection: 'column',
+  justifyContent: 'flex-end',
+},
     keyRow: {
       width: '100%',
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginBottom: 8,
+      marginBottom: 5,
     },
     keyButton: {
       aspectRatio: 1.15,
@@ -335,7 +357,7 @@ function makeStyles(theme) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: 12,
+      marginBottom: 5,
     },
     headerTitle: {
       color: theme.text,
@@ -362,7 +384,7 @@ function makeStyles(theme) {
     topActions: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginBottom: 12,
+      marginBottom: 6,
     },
     topActionButton: {
       flex: 1,

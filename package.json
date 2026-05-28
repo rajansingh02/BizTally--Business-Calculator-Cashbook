@@ -16,6 +16,7 @@
     "react": "19.2.3",
     "react-native": "0.85.3",
     "react-native-contacts": "^8.0.10",
+    "react-native-edge-to-edge": "^1.8.1",
     "react-native-nitro-modules": "^0.35.7",
     "react-native-nitro-sqlite": "^9.6.0",
     "react-native-safe-area-context": "^5.8.0",

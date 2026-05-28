@@ -13,7 +13,7 @@ import { listCalculationHistory, deleteCalculation, clearCalculationHistory } fr
 import { formatDateTime } from '../utils/dateUtils';
 
 
-import { getTheme } from '../theme';
+import { useTheme } from '../theme';
 
 export default function CalculatorHistoryScreen({ navigation }) {
   const theme = useTheme();
